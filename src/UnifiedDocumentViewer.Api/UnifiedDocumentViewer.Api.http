@@ -1,0 +1,6 @@
+@UnifiedDocumentViewer.Api_HostAddress = http://localhost:5129
+
+GET {{UnifiedDocumentViewer.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
