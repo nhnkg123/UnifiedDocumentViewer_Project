@@ -17,7 +17,7 @@ namespace UnifiedDocumentViewer.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.22");
 
-            modelBuilder.Entity("UnifiedDocumentViewer.Infrastructure.Persistence.Entities.SearchHistory", b =>
+            modelBuilder.Entity("UnifiedDocumentViewer.Domain.Entities.SearchHistory", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -54,7 +54,7 @@ namespace UnifiedDocumentViewer.Infrastructure.Persistence.Migrations
                     b.ToTable("SearchHistories");
                 });
 
-            modelBuilder.Entity("UnifiedDocumentViewer.Infrastructure.Persistence.Entities.SourceAttempt", b =>
+            modelBuilder.Entity("UnifiedDocumentViewer.Domain.Entities.SourceAttempt", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -94,9 +94,9 @@ namespace UnifiedDocumentViewer.Infrastructure.Persistence.Migrations
                     b.ToTable("SourceAttempts");
                 });
 
-            modelBuilder.Entity("UnifiedDocumentViewer.Infrastructure.Persistence.Entities.SourceAttempt", b =>
+            modelBuilder.Entity("UnifiedDocumentViewer.Domain.Entities.SourceAttempt", b =>
                 {
-                    b.HasOne("UnifiedDocumentViewer.Infrastructure.Persistence.Entities.SearchHistory", "SearchHistory")
+                    b.HasOne("UnifiedDocumentViewer.Domain.Entities.SearchHistory", "SearchHistory")
                         .WithMany("SourceAttempts")
                         .HasForeignKey("SearchHistoryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -105,7 +105,7 @@ namespace UnifiedDocumentViewer.Infrastructure.Persistence.Migrations
                     b.Navigation("SearchHistory");
                 });
 
-            modelBuilder.Entity("UnifiedDocumentViewer.Infrastructure.Persistence.Entities.SearchHistory", b =>
+            modelBuilder.Entity("UnifiedDocumentViewer.Domain.Entities.SearchHistory", b =>
                 {
                     b.Navigation("SourceAttempts");
                 });

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using UnifiedDocumentViewer.Infrastructure.Persistence.Entities;
+using UnifiedDocumentViewer.Domain.Entities;
 
 namespace UnifiedDocumentViewer.Infrastructure.Persistence;
 

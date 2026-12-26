@@ -1,4 +1,5 @@
 using UnifiedDocumentViewer.Infrastructure.Persistence;
+using UnifiedDocumentViewer.Application.SearchHistory;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<ISearchHistoryService, SearchHistoryService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DocumentViewer")
     ?? "Data Source=unified-documents.db";

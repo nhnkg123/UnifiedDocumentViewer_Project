@@ -1,4 +1,4 @@
-namespace UnifiedDocumentViewer.Infrastructure.Persistence.Entities;
+namespace UnifiedDocumentViewer.Domain.Entities;
 
 public sealed class SearchHistory
 {
