@@ -10,11 +10,28 @@ public sealed class SearchHistoryController(ISearchHistoryService searchHistoryS
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<SearchHistoryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<SearchHistoryResponse>>> GetAll(
+        [FromQuery] int? pageNumber,
+        [FromQuery] int? pageSize,
         CancellationToken cancellationToken)
     {
-        var histories = await searchHistoryService.GetAllAsync(cancellationToken);
-        return Ok(histories);
+        try
+        {
+            var histories = await searchHistoryService.GetAllAsync(
+                pageNumber,
+                pageSize,
+                cancellationToken);
+            return Ok(histories);
+        }
+        catch (SearchHistoryValidationException exception)
+        {
+            return BadRequest(new ValidationProblemDetails(
+                exception.Errors.ToDictionary(pair => pair.Key, pair => pair.Value))
+            {
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
     }
 
     [HttpGet("{id}")]
@@ -51,7 +68,11 @@ public sealed class SearchHistoryController(ISearchHistoryService searchHistoryS
         }
         catch (SearchHistoryValidationException exception)
         {
-            return ValidationProblem(exception.Errors.ToDictionary(pair => pair.Key, pair => pair.Value));
+            return BadRequest(new ValidationProblemDetails(
+                exception.Errors.ToDictionary(pair => pair.Key, pair => pair.Value))
+            {
+                Status = StatusCodes.Status400BadRequest
+            });
         }
     }
 
@@ -81,7 +102,11 @@ public sealed class SearchHistoryController(ISearchHistoryService searchHistoryS
         }
         catch (SearchHistoryValidationException exception)
         {
-            return ValidationProblem(exception.Errors.ToDictionary(pair => pair.Key, pair => pair.Value));
+            return BadRequest(new ValidationProblemDetails(
+                exception.Errors.ToDictionary(pair => pair.Key, pair => pair.Value))
+            {
+                Status = StatusCodes.Status400BadRequest
+            });
         }
     }
 

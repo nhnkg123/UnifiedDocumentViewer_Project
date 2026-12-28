@@ -7,9 +7,13 @@ namespace UnifiedDocumentViewer.Application.SearchHistory;
 
 public sealed class SearchHistoryService(ISearchHistoryRepository repository) : ISearchHistoryService
 {
-    public async Task<IReadOnlyList<SearchHistoryResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SearchHistoryResponse>> GetAllAsync(
+        int? pageNumber = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
-        var entities = await repository.GetAllAsync(cancellationToken);
+        ValidatePaging(pageNumber, pageSize);
+        var entities = await repository.GetAllAsync(pageNumber, pageSize, cancellationToken);
         return entities.Select(ToResponse).ToArray();
     }
 
@@ -74,6 +78,31 @@ public sealed class SearchHistoryService(ISearchHistoryRepository repository) : 
         {
             throw new SearchHistoryValidationException(
                 new Dictionary<string, string[]> { ["id"] = ["ID must not be empty."] });
+        }
+    }
+
+    private static void ValidatePaging(int? pageNumber, int? pageSize)
+    {
+        if (pageNumber is null && pageSize is null)
+        {
+            return;
+        }
+
+        var errors = new Dictionary<string, string[]>();
+
+        if (pageNumber is null or < 1)
+        {
+            errors["pageNumber"] = ["PageNumber must be at least 1 when pagination is requested."];
+        }
+
+        if (pageSize is null or < 1 or > 100)
+        {
+            errors["pageSize"] = ["PageSize must be between 1 and 100 when pagination is requested."];
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new SearchHistoryValidationException(errors);
         }
     }
 
