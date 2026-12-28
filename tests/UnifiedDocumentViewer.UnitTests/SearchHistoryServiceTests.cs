@@ -35,6 +35,45 @@ public sealed class SearchHistoryServiceTests
     }
 
     [Fact]
+    public async Task GetAllAsyncAppliesPaginationArguments()
+    {
+        var repository = new FakeSearchHistoryRepository();
+        var service = new SearchHistoryService(repository);
+        await service.CreateAsync(CreateRequest());
+
+        var histories = await service.GetAllAsync(pageNumber: 1, pageSize: 25);
+
+        Assert.Single(histories);
+        Assert.Equal(1, repository.LastPageNumber);
+        Assert.Equal(25, repository.LastPageSize);
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    public async Task GetAllAsyncRejectsInvalidPaging(int pageNumber, int pageSize)
+    {
+        var service = new SearchHistoryService(new FakeSearchHistoryRepository());
+
+        var exception = await Assert.ThrowsAsync<SearchHistoryValidationException>(
+            () => service.GetAllAsync(pageNumber, pageSize));
+
+        Assert.True(exception.Errors.ContainsKey("pageNumber") || exception.Errors.ContainsKey("pageSize"));
+    }
+
+    [Fact]
+    public async Task GetAllAsyncRejectsIncompletePaging()
+    {
+        var service = new SearchHistoryService(new FakeSearchHistoryRepository());
+
+        var exception = await Assert.ThrowsAsync<SearchHistoryValidationException>(
+            () => service.GetAllAsync(pageNumber: 1, pageSize: null));
+
+        Assert.Contains("pageSize", exception.Errors.Keys);
+    }
+
+    [Fact]
     public async Task GetByIdAsyncReturnsMatchingRecordAndMissingRecordAsNull()
     {
         var repository = new FakeSearchHistoryRepository();
@@ -198,6 +237,8 @@ public sealed class SearchHistoryServiceTests
     private sealed class FakeSearchHistoryRepository : ISearchHistoryRepository
     {
         public List<SearchHistory> Items { get; } = [];
+        public int? LastPageNumber { get; private set; }
+        public int? LastPageSize { get; private set; }
 
         public Task<SearchHistory?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
@@ -205,9 +246,25 @@ public sealed class SearchHistoryServiceTests
             return Task.FromResult(Items.SingleOrDefault(item => item.Id == id));
         }
 
-        public Task<IReadOnlyList<SearchHistory>> GetAllAsync(CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<SearchHistory>> GetAllAsync(
+            int? pageNumber = null,
+            int? pageSize = null,
+            CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            LastPageNumber = pageNumber;
+            LastPageSize = pageSize;
+
+            if (pageNumber.HasValue && pageSize.HasValue)
+            {
+                var startIndex = (pageNumber.Value - 1) * pageSize.Value;
+                var pagedItems = Items
+                    .Skip(startIndex)
+                    .Take(pageSize.Value)
+                    .ToArray();
+                return Task.FromResult<IReadOnlyList<SearchHistory>>(pagedItems);
+            }
+
             return Task.FromResult<IReadOnlyList<SearchHistory>>(Items.ToArray());
         }
 

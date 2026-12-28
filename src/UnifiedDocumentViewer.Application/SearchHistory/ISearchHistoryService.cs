@@ -4,7 +4,10 @@ namespace UnifiedDocumentViewer.Application.SearchHistory;
 
 public interface ISearchHistoryService
 {
-    Task<IReadOnlyList<SearchHistoryResponse>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SearchHistoryResponse>> GetAllAsync(
+        int? pageNumber = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default);
 
     Task<SearchHistoryResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 

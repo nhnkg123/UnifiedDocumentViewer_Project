@@ -14,13 +14,24 @@ public sealed class SearchHistoryRepository(DocumentViewerDbContext dbContext) :
             .SingleOrDefaultAsync(search => search.Id == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SearchHistory>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SearchHistory>> GetAllAsync(
+        int? pageNumber = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
-        return await dbContext.SearchHistories
+        IQueryable<SearchHistory> query = dbContext.SearchHistories
             .AsNoTracking()
             .Include(search => search.SourceAttempts)
-            .OrderByDescending(search => search.SearchedAtUtc)
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(search => search.SearchedAtUtc);
+
+        if (pageNumber.HasValue && pageSize.HasValue)
+        {
+            query = query
+                .Skip((pageNumber.Value - 1) * pageSize.Value)
+                .Take(pageSize.Value);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
     public async Task AddAsync(SearchHistory entity, CancellationToken cancellationToken = default)

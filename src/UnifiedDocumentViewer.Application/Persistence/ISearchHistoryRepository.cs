@@ -6,7 +6,10 @@ public interface ISearchHistoryRepository
 {
     Task<SearchHistoryEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<SearchHistoryEntity>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SearchHistoryEntity>> GetAllAsync(
+        int? pageNumber = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default);
 
     Task AddAsync(SearchHistoryEntity entity, CancellationToken cancellationToken = default);
 

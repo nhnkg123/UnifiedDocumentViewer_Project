@@ -119,6 +119,44 @@ public sealed class SearchHistoryRepositoryTests
         }
     }
 
+    [Fact]
+    public async Task RepositoryPaginatesNewestSearchesFirstAndUsesCancellationToken()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<DocumentViewerDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using (var dbContext = new DocumentViewerDbContext(options))
+        {
+            await dbContext.Database.MigrateAsync();
+            var oldest = CreateSearchHistory();
+            oldest.SearchedAtUtc = new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc);
+            var middle = CreateSearchHistory();
+            middle.SearchedAtUtc = new DateTime(2026, 12, 24, 0, 0, 0, DateTimeKind.Utc);
+            var newest = CreateSearchHistory();
+            newest.SearchedAtUtc = new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc);
+
+            await dbContext.SearchHistories.AddRangeAsync(oldest, middle, newest);
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var readContext = new DocumentViewerDbContext(options);
+        var repository = new SearchHistoryRepository(readContext);
+        var page = await repository.GetAllAsync(pageNumber: 1, pageSize: 2);
+
+        Assert.Equal(2, page.Count);
+        Assert.Equal("1HGCM82633A004352", page[0].Vin);
+        Assert.True(page[0].SearchedAtUtc >= page[1].SearchedAtUtc);
+        Assert.Single(page[0].SourceAttempts);
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => repository.GetAllAsync(pageNumber: 1, pageSize: 2, cancellationToken: cancellation.Token));
+    }
+
     private static SearchHistory CreateSearchHistory(Guid? id = null)
     {
         var search = new SearchHistory
